@@ -2,6 +2,7 @@
 // Usage: node to_pdf.js report.html report.pdf
 const { chromium } = require('playwright');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 (async () => {
   const [src, out] = process.argv.slice(2);
@@ -11,7 +12,7 @@ const path = require('path');
   }
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  await page.goto('file://' + path.resolve(src), { waitUntil: 'networkidle' });
+  await page.goto(pathToFileURL(path.resolve(src)).href, { waitUntil: 'networkidle' });
   await page.emulateMedia({ media: 'print' });
   await page.pdf({
     path: out, format: 'Letter', printBackground: true,

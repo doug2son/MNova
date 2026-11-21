@@ -2,7 +2,7 @@
 """XRSEO crawl analysis: turns a crawl folder into findings.json.
 
 Usage:
-    python3 analyze_crawl.py CRAWL_DIR [--brand "Business Name"]
+    python3 analyze_crawl.py CRAWL_DIR [--brand "Business Name"] [--areas "Town, Town"]
 
 Reads crawl.csv, links.csv, external_links.csv, robots.txt and text/ from
 CRAWL_DIR (made by crawl.py) and writes CRAWL_DIR/findings.json.
@@ -17,18 +17,22 @@ from urllib.parse import urlparse
 STOP = set("""a an and are as at be by can do for from has have how i if in into is it its
 me my no not of on or our out so than that the their them they this to up us was we
 what when where which who why will with you your here there - | : vs""".split())
+# Words that say nothing about a page's topic: marketing filler, format words, states.
+FILLER = set("""guide complete ultimate need know tips ways best top near local step steps what why how
+categories category options option faq page edition service services free help most easy quick
+stress hassle simple selling fl florida""".split())
 ARCHIVE = re.compile(r"/(category|tag|author|topics?|archives?)/|/page/\d+/?$|/\d{4}/\d{2}/?$", re.I)
 UTILITY = re.compile(r"(contact|privacy|terms|legal|disclaimer|cookie|thank|login|cart|checkout|account|sitemap)", re.I)
 
 
 def load(crawl_dir):
-    rows = list(csv.DictReader(open(os.path.join(crawl_dir, "crawl.csv"))))
-    links = list(csv.DictReader(open(os.path.join(crawl_dir, "links.csv"))))
+    rows = list(csv.DictReader(open(os.path.join(crawl_dir, "crawl.csv"), encoding="utf-8")))
+    links = list(csv.DictReader(open(os.path.join(crawl_dir, "links.csv"), encoding="utf-8")))
     ext_path = os.path.join(crawl_dir, "external_links.csv")
-    ext = list(csv.DictReader(open(ext_path))) if os.path.exists(ext_path) else []
-    meta = json.load(open(os.path.join(crawl_dir, "meta.json")))
+    ext = list(csv.DictReader(open(ext_path, encoding="utf-8"))) if os.path.exists(ext_path) else []
+    meta = json.load(open(os.path.join(crawl_dir, "meta.json"), encoding="utf-8"))
     rpath = os.path.join(crawl_dir, "robots.txt")
-    robots = open(rpath).read() if os.path.exists(rpath) else ""
+    robots = open(rpath, encoding="utf-8").read() if os.path.exists(rpath) else ""
     return rows, links, ext, meta, robots
 
 
@@ -41,7 +45,7 @@ def page_text(crawl_dir, url):
     p = os.path.join(crawl_dir, "text", slug[:150] + ".txt")
     if not os.path.exists(p):
         return ""
-    return open(p).read().split("\n", 3)[-1]
+    return open(p, encoding="utf-8").read().split("\n", 3)[-1]
 
 
 def find_suffix(titles):
@@ -69,6 +73,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("crawl_dir")
     ap.add_argument("--brand", default="", help="Business name, left out of topic matching")
+    ap.add_argument("--areas", default="", help="Places the business serves, e.g. \"Largo, Clearwater, Seminole\"")
     a = ap.parse_args()
     rows, links, ext, meta, robots = load(a.crawl_dir)
     origin = meta["site"]
@@ -203,15 +208,58 @@ def main():
     near_dupes.sort(key=lambda d: -d["shared_text"])
 
     # --- Pages that look like they target the same thing ---
+    # Two pages compete when they are about the same service in the same place.
+    # Each page gets a set of topic words from its URL, title and H1. Brand words,
+    # filler words and words found all over the site are removed first, then place
+    # names are split out so "Clearwater" and "Seminole" pages for the same service
+    # don't get lumped together, and two pages for the same place do.
     brand_words = set(re.findall(r"[a-z0-9]+", (a.brand + " " + (suffix or "")).lower()))
+
+    def stem(w):
+        return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "as", "is", "us")) else w
+
+    def clean_title(r):
+        return (r.get("title") or "").replace(suffix or "\0", "")
 
     def topic_words(r):
         text = " ".join([urlparse(r["url"]).path.replace("-", " ").replace("/", " "),
-                         (r.get("title") or "").replace(suffix or "\0", ""), r.get("h1") or ""]).lower()
-        return {w for w in re.findall(r"[a-z][a-z0-9]+", text)
-                if w not in STOP and w not in brand_words and not re.fullmatch(r"20\d\d", w)}
+                         clean_title(r), r.get("h1") or ""]).lower()
+        return {stem(w) for w in re.findall(r"[a-z][a-z0-9]+", text)
+                if w not in STOP and w not in brand_words and not re.fullmatch(r"20\d\d", w)} - FILLER
+
+    # Places: --areas, plus capitalised words after "in" or "near" in titles and
+    # H1s that show up on two or more pages ("in Pinellas County").
+    place_count = collections.Counter()
+    for r in idx_pages:
+        found = set()
+        for m in re.finditer(r"\b(?:[Ii]n|[Nn]ear)\s+((?:[A-Z][a-zA-Z.]+\s?){1,3})", clean_title(r) + " | " + (r.get("h1") or "")):
+            found |= {stem(w.lower().strip(".")) for w in m.group(1).split()}
+        place_count.update(found)
+    places = {w for w, n in place_count.items() if n >= 2}
+    places |= {stem(w) for w in re.findall(r"[a-z]+", a.areas.lower())}
+    places = (places - brand_words - STOP) - FILLER
 
     tw = {r["url"]: topic_words(r) for r in idx_pages}
+    # Words on lots of pages ("house", "sell", "cash" on a home buyer site) say what the
+    # whole site is about, not what one page is about, so drop any word found on more
+    # than 15% of pages. Small sites (under 10 pages) keep every word.
+    common_words = set()
+    if len(tw) >= 10:
+        df = collections.Counter(w for ws in tw.values() for w in ws)
+        common_words = {w for w, n in df.items() if n / len(tw) > 0.15}
+        tw = {u: ws - common_words for u, ws in tw.items()}
+
+    def compete(x, y):
+        px, py = tw[x] & places, tw[y] & places
+        if px != py:
+            return False
+        sx, sy = tw[x] - places, tw[y] - places
+        if px and (len(sx) <= 1 or len(sy) <= 1):
+            return True   # same place, and at least one is a plain location page
+        if not sx or not sy:
+            return False
+        return len(sx & sy) / min(len(sx), len(sy)) >= 0.5
+
     parent = {u: u for u in tw}
 
     def root(u):
@@ -220,22 +268,17 @@ def main():
             u = parent[u]
         return u
 
-    pair_scores = {}
     for x, y in itertools.combinations(tw, 2):
-        if not tw[x] or not tw[y]:
-            continue
-        shared = tw[x] & tw[y]
-        j = len(shared) / len(tw[x] | tw[y])
-        if j >= 0.5 and len(shared) >= 2:
+        if compete(x, y):
             parent[root(x)] = root(y)
-            pair_scores[(x, y)] = round(j, 2)
     groups = collections.defaultdict(list)
     for u in tw:
         groups[root(u)].append(u)
     overlap = []
     for g in groups.values():
         if len(g) > 1:
-            common = set.intersection(*(tw[u] for u in g))
+            wc = collections.Counter(w for u in g for w in tw[u])
+            common = {w for w, n in wc.items() if n >= max(2, len(g) // 2)}
             overlap.append({"pages": [{"url": S(u), "title": by_url[u].get("title", ""),
                                        "words": int(by_url[u].get("word_count") or 0)} for u in g],
                             "shared_words": sorted(common)})
@@ -341,12 +384,13 @@ def main():
         "long_descriptions": long_desc, "duplicate_descriptions": dup_desc,
         "h1_missing": h1_missing, "h1_multiple": h1_multi,
         "archives_indexable": archives, "thin_pages": thin, "business_names": dict(names),
-        "near_duplicates": near_dupes, "topic_overlap": overlap, "dated": dated,
+        "near_duplicates": near_dupes, "topic_overlap": overlap,
+        "topic_words_ignored": sorted(common_words), "places": sorted(places), "dated": dated,
         "sitemap": sitemap, "robots": robots_info, "odd_urls": odd_urls,
         "external_domains": dict(ext_domains.most_common(25)), "pages": pages,
     }
     out = os.path.join(a.crawl_dir, "findings.json")
-    with open(out, "w") as f:
+    with open(out, "w", encoding="utf-8") as f:
         json.dump(findings, f, indent=2)
     print(json.dumps({"checks": {c["id"]: [c["status"], c["count"]] for c in checks}, **findings["counts"]}, indent=1))
 

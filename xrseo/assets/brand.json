@@ -1,0 +1,18 @@
+{
+  "name": "AEOXR",
+  "tagline": "Answer Engine Optimization. Extended Reach.",
+  "website": "aeoxr.com",
+  "email": "doug@aeoxr.com",
+  "phone": "(727) 263-4468",
+  "booking_link": "https://calendly.com/aeoxrai/30min",
+  "booking_embed": true,
+  "colors": {
+    "navy": "#0C1A38",
+    "navy_mid": "#1C3466",
+    "blue": "#1570E6",
+    "sky": "#52B3FF"
+  },
+  "logo_light_bg": "aeoxr-logo-light-tagline.png",
+  "logo_dark_bg": "aeoxr-logo-dark.png",
+  "icon": "aeoxr-icon-light-512.png"
+}

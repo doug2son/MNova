@@ -1,0 +1,8 @@
+{
+  "name": "xrseo",
+  "private": true,
+  "description": "XRSEO audit kit helpers (screenshots and PDF)",
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

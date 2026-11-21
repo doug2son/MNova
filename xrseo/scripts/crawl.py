@@ -20,6 +20,14 @@ import argparse, collections, csv, json, os, re, statistics, sys, time
 from urllib.parse import urljoin, urlparse, urldefrag
 from urllib import robotparser
 
+try:
+    # Use the computer's own trusted certificates (Windows, Mac). Without this, antivirus
+    # that checks HTTPS traffic makes every request fail with CERTIFICATE_VERIFY_FAILED.
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 import requests
 from bs4 import BeautifulSoup
 
@@ -80,7 +88,7 @@ def main():
     except Exception:
         pass
     rp.parse(robots_txt.splitlines())
-    with open(os.path.join(a.out, "robots.txt"), "w") as f:
+    with open(os.path.join(a.out, "robots.txt"), "w", encoding="utf-8") as f:
         f.write(robots_txt)
 
     # Sitemaps: robots.txt lines, then the usual places.
@@ -199,7 +207,7 @@ def main():
         row["has_form"] = bool(soup.find("form"))
 
         slug = re.sub(r"[^a-z0-9]+", "_", urlparse(url).path.strip("/").lower()) or "home"
-        with open(os.path.join(a.out, "text", slug[:150] + ".txt"), "w") as f:
+        with open(os.path.join(a.out, "text", slug[:150] + ".txt"), "w", encoding="utf-8") as f:
             f.write(url + "\n" + row["title"] + "\n\n" + text)
 
         content_links = set()
@@ -241,22 +249,22 @@ def main():
     keys = []
     for row in rows:
         keys += [k for k in row if k not in keys]
-    with open(os.path.join(a.out, "crawl.csv"), "w", newline="") as f:
+    with open(os.path.join(a.out, "crawl.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=keys)
         w.writeheader()
         w.writerows(rows)
-    with open(os.path.join(a.out, "links.csv"), "w", newline="") as f:
+    with open(os.path.join(a.out, "links.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["source", "destination", "anchor", "in_content"])
         w.writerows(links)
-    with open(os.path.join(a.out, "external_links.csv"), "w", newline="") as f:
+    with open(os.path.join(a.out, "external_links.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["source", "destination", "anchor"])
         w.writerows(ext_links)
     meta = {"site": origin, "host": host, "crawled": len(rows), "sitemap_urls": len(sm_set),
             "hit_page_limit": bool(queue), "seconds": round(time.time() - t0),
             "date": time.strftime("%Y-%m-%d"), "max_pages": a.max_pages}
-    with open(os.path.join(a.out, "meta.json"), "w") as f:
+    with open(os.path.join(a.out, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
     print(json.dumps(meta))
 
