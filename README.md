@@ -11,6 +11,7 @@ This is my collection of articles, ideas, and reminders about Google Business Pr
 | [`checklists/`](checklists/) | Step by step lists for creating a profile and for keeping it up to date. |
 | [`audits/`](audits/) | Site audits: crawl data, findings, and the tools used to make them. |
 | [`templates/`](templates/) | Blank starting points so new notes all look the same. |
+| [`website-fixes/`](website-fixes/) | Ready-to-paste changes for largohomebuyers.com, one file per round of fixes. |
 | [`how-i-judge-advice.md`](how-i-judge-advice.md) | How I decide whether advice is worth keeping, worth testing, or should be trashed. |
 
 ## How I add something new
@@ -30,3 +31,5 @@ This is my collection of articles, ideas, and reminders about Google Business Pr
 - [Largo Home Buyers crawl findings](audits/largohomebuyers/2026-11-crawl-findings.md)
 - [Article index](articles/README.md)
 - [Ideas list](ideas/ideas.md)
+- [Homepage fixes, round 1](website-fixes/2026-11-homepage-round-1.md)
+- [Homepage video update](website-fixes/2026-11-homepage-video.md)
