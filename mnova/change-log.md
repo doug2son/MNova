@@ -8,3 +8,5 @@
 - Left alone: `/privacy-policy/` (417), `/sms-terms/` (411), `/sms-opt-in/` (431), and every other page.
 - Cleared the Elementor cache. The server cache cleared itself once that was done.
 - To undo: put `_elementor_data` and content from the backup file back on page 103, then clear the Elementor cache.
+
+- Second edit on the home page (id 103): the list now shows only Doug's own businesses: Largo Home Buyers, Guerrilla Home Buyers, Easy House Deals, Radom, SXR and AEOXR. Client businesses were removed. Backup of the page before this edit: `mnova/backups/page-103-2026-12-21-group-v1.json`. Elementor cache cleared.
