@@ -10,3 +10,5 @@
 - To undo: put `_elementor_data` and content from the backup file back on page 103, then clear the Elementor cache.
 
 - Second edit on the home page (id 103): the list now shows only Doug's own businesses: Largo Home Buyers, Guerrilla Home Buyers, Easy House Deals, Radom, SXR and AEOXR. Client businesses were removed. Backup of the page before this edit: `mnova/backups/page-103-2026-12-21-group-v1.json`. Elementor cache cleared.
+
+- Third edit on the home page (id 103): fixed "Radom" to "RateM", and put the digital marketing businesses (RateM, SXR, AEOXR) in the top row with the real estate ones (Largo Home Buyers, Guerrilla Home Buyers, Easy House Deals) below. Backup before this edit: `mnova/backups/page-103-2026-12-21-group-v2.json`. Elementor cache cleared.
