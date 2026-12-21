@@ -1,0 +1,10 @@
+# mnova.net change log
+
+## 2026-12-21
+
+- Backed up the old home page (id 103) before touching it: `mnova/backups/page-103-2026-12-21.json`.
+- Made a new inner page, id 433, at `/text-alerts/`. It holds the full old home page (the text alerts content and the SMS consent wording), copied word for word. Nothing was deleted.
+- Replaced the home page (id 103) with a short group page: Marshall Nova Group LLC, a list of the group's businesses, contact details with the business address, the sentence that mobile numbers and opt-in data are never shared, and links to the Privacy Policy, SMS Terms and the text alerts page.
+- Left alone: `/privacy-policy/` (417), `/sms-terms/` (411), `/sms-opt-in/` (431), and every other page.
+- Cleared the Elementor cache. The server cache cleared itself once that was done.
+- To undo: put `_elementor_data` and content from the backup file back on page 103, then clear the Elementor cache.
